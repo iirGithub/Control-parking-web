@@ -1,0 +1,144 @@
+[
+  {
+    "id": "f008e9ece0a8feda",
+    "type": "inject",
+    "z": "d58dd70f.bb479",
+    "name": "Comprobación diaria 07:45",
+    "props": [
+      {
+        "p": "comprobarEstancia",
+        "v": "true",
+        "vt": "bool"
+      }
+    ],
+    "repeat": "",
+    "crontab": "45 07 * * *",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 200,
+    "y": 100,
+    "wires": [
+      [
+        "194f5795b846832b"
+      ]
+    ]
+  },
+  {
+    "id": "70bec167a4c03958",
+    "type": "inject",
+    "z": "d58dd70f.bb479",
+    "name": "Simular entrada del coche",
+    "props": [
+      {
+        "p": "from",
+        "v": "messages@telpark.com",
+        "vt": "str"
+      },
+      {
+        "p": "topic",
+        "v": "Entrada en aparcamiento",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "Entrada en aparcamiento",
+    "x": 200,
+    "y": 160,
+    "wires": [
+      [
+        "194f5795b846832b"
+      ]
+    ]
+  },
+  {
+    "id": "dc74732da9a14083",
+    "type": "inject",
+    "z": "d58dd70f.bb479",
+    "name": "Simular salida del coche",
+    "props": [
+      {
+        "p": "from",
+        "v": "messages@telpark.com",
+        "vt": "str"
+      },
+      {
+        "p": "topic",
+        "v": "Salida del aparcamiento",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "Salida del aparcamiento",
+    "x": 200,
+    "y": 220,
+    "wires": [
+      [
+        "194f5795b846832b"
+      ]
+    ]
+  },
+  {
+    "id": "194f5795b846832b",
+    "type": "function",
+    "z": "d58dd70f.bb479",
+    "name": "Control ubicación coche",
+    "func": "// El Inject diario marca la comprobación de las 07:45.\nif (msg.comprobarEstancia === true) {\n    if (context.get(\"estancia\") === true) {\n        msg.payload = \"dentro\";\n        return msg;\n    }\n    return null;\n}\n\n// El nodo Email In entrega el remitente en msg.from y el asunto en msg.topic.\nconst remitente = typeof msg.from === \"string\" ? msg.from.trim() : \"\";\nconst direccionEntreAngulos = remitente.match(/<([^<>]+)>$/);\nconst direccion = (direccionEntreAngulos ? direccionEntreAngulos[1] : remitente)\n    .trim()\n    .toLowerCase();\n\nif (direccion !== \"messages@telpark.com\") {\n    return null;\n}\n\nconst asunto = typeof msg.topic === \"string\" ? msg.topic.trim() : \"\";\n\nswitch (asunto) {\n    case \"Entrada en aparcamiento\":\n        context.set(\"estancia\", true);\n        return null;\n    case \"Salida del aparcamiento\":\n        context.set(\"estancia\", false);\n        msg.payload = \"fuera\";\n        return msg;\n    default:\n        return null;\n}",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 465,
+    "y": 160,
+    "wires": [
+      [
+        "d7fb8ef2a2a66483"
+      ]
+    ]
+  },
+  {
+    "id": "d7fb8ef2a2a66483",
+    "type": "function",
+    "z": "d58dd70f.bb479",
+    "name": "Orden parking a Ambilight01",
+    "func": "switch (msg.payload) {\n    case \"dentro\":\n        return { payload: \"prk1\" };\n    case \"fuera\":\n        return { payload: \"co00\" };\n    default:\n        return null;\n}",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 730,
+    "y": 160,
+    "wires": [
+      [
+        "8faa9d99c4367600"
+      ]
+    ]
+  },
+  {
+    "id": "8faa9d99c4367600",
+    "type": "debug",
+    "z": "d58dd70f.bb479",
+    "name": "Ubicación del coche",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 985,
+    "y": 160,
+    "wires": []
+  }
+]
